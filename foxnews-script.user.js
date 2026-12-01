@@ -11,9 +11,9 @@
 // @run-at       document-end
 // ==/UserScript==
 
-<!-- document.addEventListener('DOMContentLoaded', function() { -->
-<!--    document.body.style.overflow = ''; -->
-<!-- }); -->
+// document.addEventListener('DOMContentLoaded', function() {
+//     document.body.style.overflow = '';
+// });
 
 
 (function() {
@@ -61,7 +61,7 @@
 
             if (fn_body) {
                 console.log('fn_body Found!');
-                <!--observer3.disconnect(); // stop once found -->
+                //observer3.disconnect(); // stop once found
                 fn_body.style = 'overflow: auto';
             }
             else
@@ -179,17 +179,52 @@
         document.documentElement.appendChild(style);
 
         // ...and remove it completely so its video and tracking stop as well.
+        let mastheadSeen = false;
+
         function removeMastheadAd() {
             const masthead = document.getElementById('jpmasthead');
             if (masthead) {
                 masthead.remove();
+                mastheadSeen = true;
                 console.log('Masthead ad Removed!');
             }
             for (const stage of document.querySelectorAll('.jpstage')) {
                 stage.remove();
+                mastheadSeen = true;
                 console.log('Jetpack ad stage Removed!');
             }
+            if (mastheadSeen) {
+                removeMastheadSpace();
+            }
         }
+
+        // The ad makes room for itself by pushing the page down (an inline margin/padding/top
+        // on <html> or <body>, or an empty spacer). Removing the ad leaves that space behind
+        // as a blank black band at the top of the page, so undo it too.
+        function removeMastheadSpace() {
+            for (const el of [document.documentElement, document.body]) {
+                for (const prop of ['margin-top', 'padding-top', 'top', 'transform']) {
+                    if (el.style.getPropertyValue(prop)) {
+                        el.style.removeProperty(prop);
+                        console.log('Masthead space Removed: ' + prop + ' on <' + el.tagName.toLowerCase() + '>');
+                    }
+                }
+            }
+            for (const el of document.querySelectorAll('body > [id^="jp"], body > [class^="jp"], html > [id^="jp"], html > [class^="jp"]')) {
+                el.remove();
+                console.log('Masthead spacer Removed: ' + (el.id || el.className));
+            }
+        }
+
+        // Diagnostic: if a black band is still at the top, log the element that is there
+        // so it can be identified (see the browser console, F12).
+        setTimeout(() => {
+            const el = document.elementFromPoint(window.innerWidth / 2, 20);
+            if (el) {
+                console.log('Top-of-page element:', el, 'id=' + el.id, 'class=' + el.className,
+                    'height=' + el.getBoundingClientRect().height);
+            }
+        }, 8000);
 
         removeMastheadAd();
 
